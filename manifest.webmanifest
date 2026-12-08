@@ -1,0 +1,15 @@
+{
+  "name": "whatskatetrick",
+  "short_name": "whatskatetrick",
+  "description": "See a skate trick, name it. 3D replays that break down stance, body turn, board spin and flip into the street name.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#ecebe6",
+  "theme_color": "#121212",
+  "icons": [
+    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+  ]
+}

@@ -1,0 +1,902 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>whatskatetrick</title>
+<meta name="theme-color" content="#121212">
+<meta name="description" content="See a skate trick, name it. 3D replays that break down stance, body turn, board spin and flip into the street name.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&family=Archivo+Black&display=swap" rel="stylesheet">
+<style>
+/* VOICE: skate-zine, direct, a friend at the spot telling you what you just saw
+   IDEA: a slow-mo replay on a filmer's monitor, trick name burned in like a caption
+   PICTURE: low-poly replay in a small park, old skate-game style, feet doing the real pop/scoop/flick
+   COLOUR and TYPE: concrete and sky, ink black, orange front shoe, yellow toe edge; Archivo Black + Archivo
+   LAYOUT: one screen, no page scroll: replay on top, controls, then the panel scrolls on its own */
+:root{color-scheme:light dark;
+ --bg:light-dark(#ecebe6,#141414);--panel:light-dark(#ffffff,#1e1e1e);--ink:light-dark(#121212,#f1efe9);--soft:light-dark(#5d5a54,#a9a59c);
+ --line:light-dark(#d6d3cb,#333);--chip:light-dark(#f2f0ea,#262626);
+ --body:#ff4d2e;--spin:#2c6bff;--flip:#e6a800;--grind:#8a4dff;--stance:light-dark(#121212,#f1efe9)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Archivo,system-ui,sans-serif;display:flex;flex-direction:column;height:100dvh;overflow:hidden}
+h1,.name{font-family:"Archivo Black",Archivo,sans-serif;font-weight:400;letter-spacing:-.01em}
+header{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:8px 12px;flex:none}
+h1{margin:0;font-size:clamp(17px,2.4vw,24px);line-height:1.05}
+.seg{display:inline-flex;background:var(--chip);border:1px solid var(--line);border-radius:999px;padding:2px;flex:none}
+.seg button{border:0;background:none;color:var(--ink);font:600 14px Archivo,sans-serif;padding:6px 11px;border-radius:999px;min-height:36px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 390px;gap:12px;padding:0 12px 12px;width:100%;max-width:1500px;margin:0 auto}
+.left{display:flex;flex-direction:column;min-height:0;gap:8px}
+.stage{position:relative;flex:1;min-height:0;border-radius:12px;overflow:hidden;background:linear-gradient(#7fb6e0 0%,#bcd8ea 45%,#e6dcc8 70%)}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.card{position:absolute;left:8px;top:8px;right:150px;pointer-events:none;display:flex;flex-direction:column;align-items:flex-start;gap:4px}
+.card .name{background:#121212;color:#fff;padding:5px 10px;border-radius:7px;font-size:clamp(17px,2.8vw,32px);line-height:1.1;max-width:100%}
+.card .aka{background:#ffffffe0;color:#121212;padding:2px 8px;border-radius:5px;font-size:13px;font-weight:600}
+.ov{position:absolute;display:flex;gap:6px;align-items:center}
+.ov.tr{right:8px;top:8px}.ov.br{right:8px;bottom:8px}.ov.bl{left:8px;bottom:8px;right:8px;flex-wrap:wrap}
+.chipbtn{border:0;background:#121212cc;color:#fff;font:700 13px Archivo,sans-serif;padding:6px 10px;border-radius:7px;min-height:34px;min-width:34px;cursor:pointer}
+.chipbtn[aria-pressed=true]{background:#fff;color:#121212}
+.phase{background:#121212d9;color:#fff;font-weight:800;font-size:13px;padding:5px 10px;border-radius:6px}
+.bar{display:flex;gap:8px;align-items:center;flex:none}
+.bar input[type=range]{flex:1;accent-color:var(--ink);height:36px}
+.play{border:1px solid var(--line);background:var(--panel);color:var(--ink);font:700 15px Archivo,sans-serif;border-radius:10px;width:44px;height:40px;cursor:pointer;flex:none}
+aside{background:var(--panel);border:1px solid var(--line);border-radius:12px;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+.tabs{display:flex;gap:4px;padding:8px;border-bottom:1px solid var(--line);flex:none}
+.tabs button{flex:1;border:1px solid var(--line);background:var(--chip);color:var(--ink);font:700 14px Archivo,sans-serif;border-radius:9px;min-height:38px;cursor:pointer}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.scroll{overflow-y:auto;padding:10px 12px 16px;flex:1;min-height:0}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--spin);outline-offset:2px}
+details.bd{border:1px solid var(--line);border-radius:10px;margin:0 0 12px;background:var(--chip)}
+details.bd summary{cursor:pointer;font-weight:800;padding:9px 12px;list-style:none;display:flex;justify-content:space-between;align-items:center;min-height:40px}
+details.bd summary::-webkit-details-marker{display:none}
+details.bd summary::after{content:"\25B8";transition:transform .2s}
+details.bd[open] summary::after{transform:rotate(90deg)}
+.bdin{padding:0 12px 8px}
+.row{display:grid;grid-template-columns:100px minmax(0,1fr);gap:10px;padding:7px 0;border-top:1px solid var(--line);font-size:14px}
+.row b{display:flex;gap:7px;align-items:baseline;font-weight:800}
+.row b::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--c,var(--soft));flex:none}
+.row small{display:block;color:var(--soft);font-size:13px}
+.key{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--soft);padding:6px 0 2px;border-top:1px solid var(--line)}
+.key i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px}
+.q{margin:0 0 12px}.q p{margin:0 0 5px;font-weight:800;font-size:14px}
+.q .hint{color:var(--soft);font-size:12px;margin:-3px 0 5px}
+.opts{display:flex;flex-wrap:wrap;gap:5px}
+.opts button{border:1px solid var(--line);background:var(--chip);color:var(--ink);font:14px/1.25 Archivo,sans-serif;border-radius:8px;padding:7px 10px;min-height:38px;cursor:pointer;text-align:left}
+.opts button em{display:block;font-style:normal;font-size:11px;color:var(--soft)}
+.opts button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.opts button[aria-pressed=true] em{color:inherit;opacity:.75}
+.lib h3{font-size:12px;color:var(--soft);font-weight:800;margin:12px 0 5px}
+.lib .grid{display:flex;flex-wrap:wrap;gap:5px}
+.lib button{border:1px solid var(--line);background:var(--chip);color:var(--ink);font:600 13px Archivo,sans-serif;border-radius:8px;padding:7px 9px;min-height:36px;cursor:pointer}
+.lib button[aria-current=true]{background:var(--ink);color:var(--bg)}
+.quiz .score{display:flex;justify-content:space-between;font-weight:800;margin-bottom:8px;font-size:14px}
+.quiz .ans{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.quiz .ans button{font:600 14px/1.25 Archivo,sans-serif;text-align:left;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--chip);color:var(--ink);min-height:48px;cursor:pointer}
+.quiz .ans button.right{background:#1f9d55;color:#fff;border-color:#1f9d55}
+.quiz .ans button.wrong{background:var(--body);color:#fff;border-color:var(--body)}
+.quiz .msg{margin:8px 0;font-size:14px;min-height:1.4em}
+.next{width:100%;border:0;background:var(--ink);color:var(--bg);font:700 15px Archivo,sans-serif;border-radius:10px;min-height:44px;cursor:pointer;margin-bottom:10px}
+.note{font-size:12px;color:var(--soft);margin:6px 0 0}
+body.big aside{display:none}body.big main{grid-template-columns:minmax(0,1fr)}
+@media(max-width:900px){
+ main{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:8px;padding:0 8px 8px}
+ .stage{flex:none;height:40dvh;min-height:220px}
+ body.big .stage{height:calc(100dvh - 120px)}
+ header{padding:6px 10px}
+}
+@media(max-width:600px){.ov.bl{gap:4px}.ov.bl .chipbtn{padding:4px 8px;font-size:12px;min-height:32px}.phase{font-size:12px;padding:4px 8px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>whatskatetrick</h1>
+  <div class="seg" id="stanceSeg" aria-label="Skater's stance"><button data-s="goofy">Goofy</button><button data-s="regular">Regular</button></div>
+</header>
+<main>
+  <section class="left">
+    <div class="stage" id="stage">
+      <canvas id="cv" aria-label="3D replay of the trick"></canvas>
+      <div class="card"><div class="name" id="tname">Kickflip</div><div class="aka" id="taka" hidden></div></div>
+      <div class="ov tr"><span class="phase" id="phase">Approach</span><button class="chipbtn" id="bigBtn" aria-pressed="false" title="Bigger view">&#x2922;</button></div>
+      <div class="ov bl" id="camSeg"><button class="chipbtn" data-c="side">Side</button><button class="chipbtn" data-c="follow">Behind</button><button class="chipbtn" data-c="front">Front</button><button class="chipbtn" data-c="feet">Feet</button><button class="chipbtn" id="strobe" aria-pressed="false">Strobe</button></div>
+    </div>
+    <div class="bar">
+      <button class="play" id="play" aria-label="Pause">&#10074;&#10074;</button>
+      <input type="range" id="scrub" min="0" max="1000" value="0" aria-label="Scrub through the trick">
+      <div class="seg" id="speedSeg"><button data-v="0.25">¼×</button><button data-v="0.5">½×</button><button data-v="1">1×</button></div>
+    </div>
+  </section>
+  <aside>
+    <div class="tabs" id="tabs"><button data-t="spot">Spot it</button><button data-t="lib">Library</button><button data-t="quiz">Quiz</button></div>
+    <div class="scroll" id="scroller">
+      <details class="bd" id="bd"><summary>Breakdown</summary><div class="bdin" id="breakdown"></div></details>
+      <div id="panel"></div>
+    </div>
+  </aside>
+</main>
+<script src="vendor/three.min.js"></script>
+<script src="vendor/OrbitControls.js"></script>
+<script>
+{
+/* ===================== TRICK ENGINE (pure, no DOM) ===================== */
+const ENGINE = (() => {
+const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+const D = d => d === 'fs' ? 'frontside' : 'backside';
+const GR = {
+  '50-50':     {label:'50-50 grind', short:'50-50', contact:'Both trucks on the rail'},
+  '5-0':       {label:'5-0 grind', short:'5-0', contact:'Back truck only, nose up in the air'},
+  'nosegrind': {label:'nosegrind', short:'nosegrind', contact:'Front truck only, tail up'},
+  'crooked':   {label:'crooked grind', short:'crook', contact:'Front truck, board angled across the rail'},
+  'smith':     {label:'smith grind', short:'smith', contact:'Back truck, front of the board dipped down on the skater’s side'},
+  'feeble':    {label:'feeble grind', short:'feeble', contact:'Back truck, front truck hanging over the far side'},
+  'boardslide':{label:'boardslide', short:'boardslide', slide:true, end:'lead', contact:'Middle of the deck, board across the rail, front end went over'},
+  'lipslide':  {label:'lipslide', short:'lipslide', slide:true, end:'trail', contact:'Middle of the deck, board across the rail, back end went over'},
+  'noseslide': {label:'noseslide', short:'noseslide', slide:true, end:'nose', contact:'Just the nose on top, board turned across'},
+  'tailslide': {label:'tailslide', short:'tailslide', slide:true, end:'tail', contact:'Just the tail on top, board turned across'},
+  'darkslide': {label:'darkslide', short:'darkslide', slide:true, end:'lead', mullen:true, contact:'Half-flipped in so the board is upside down, sliding across the rail on the grip tape, feet on the outside of the trucks'},
+  'casper':    {label:'casperslide', short:'casperslide', noSide:true, mullen:true, contact:'Board upside down along the ledge, tail tip sliding, back foot on top of the tail and front foot hooked under the board'},
+  'primo':     {label:'primo slide', short:'primo', noSide:true, mullen:true, contact:'Board flipped onto its side, sliding on the edge with the feet standing on the top edge'}
+};
+const endLeads = (g, stance) => { const e = GR[g].end; return e === 'lead' || (e === 'nose' && stance !== 'fakie') || (e === 'tail' && stance === 'fakie'); };
+const sideOf = s => { const G = GR[s.g]; if (!G.slide) return s.toe ? 'fs' : 'bs'; return endLeads(s.g, s.stance) ? (s.toe ? 'bs' : 'fs') : (s.toe ? 'fs' : 'bs'); };
+const toeFor = (g, side, stance) => { const G = GR[g]; if (!G.slide) return side === 'fs'; return endLeads(g, stance) ? side === 'bs' : side === 'fs'; };
+
+function geo(s){
+  const tau = s.stance === 'fakie' ? -1 : 1, px = (s.stance === 'nollie' || s.stance === 'fakie') ? 1 : -1;
+  const bodyS = d => d === 'fs' ? tau : -tau;
+  const spinS = d => d === 'bs' ? tau * px : -tau * px;
+  if (s.kind === 'grind') return {tau, px, bodyS, spinS, kickSign: -tau, pb:0, pe:0, pBoard:0};
+  const pb = s.body.deg ? bodyS(s.body.dir) * s.body.deg : 0;
+  let pe = 0; const e = s.extra;
+  if (e.deg) {
+    if (e.mode === 'same' || e.mode === 'opp') { const sb = pb ? Math.sign(pb) : spinS('bs'); pe = sb * (e.mode === 'same' ? 1 : -1) * e.deg; }
+    else pe = spinS(e.mode) * e.deg;
+  }
+  const pBoard = (s.varial ? 0 : pb) + pe;
+  return {tau, px, bodyS, spinS, pb, pe, pBoard, kickSign: -tau};
+}
+const spinDirName = (s, G) => Math.sign(G.pe) === Math.sign(G.spinS('bs')) ? 'bs' : 'fs';
+const MULT = n => n === 3 ? 'triple ' : n === 2 ? 'double ' : '';
+const WRAP = {imp:['impossible','ollie impossible'], ffimp:['front foot impossible','nollie impossible'], fwd:['forward flip','frosty flip, murder flip']};
+
+function airName(s){
+  const G = geo(s), F = s.flip, n = s.n || 1, bd = s.body.deg, ed = s.extra.deg;
+  const fl = F === 'none' ? '' : MULT(n) + (F === 'kick' ? 'kickflip' : 'heelflip');
+  const fs2 = F === 'kick' ? MULT(n) + 'flip' : F === 'heel' ? MULT(n) + 'heelflip' : '';
+  const same = bd && ed && Math.sign(G.pe) === Math.sign(G.pb);
+  const sdir = ed ? spinDirName(s, G) : null;
+  const dirW = d => d === 'fs' ? 'frontside ' : '';
+  let pre = {normal:'', fakie:'fakie ', switch:'switch ', nollie:'nollie '}[s.stance], core = '', aka = '';
+  const late = s.late && (F !== 'none' || ed) ? 'late ' : '';
+  if (s.wrap && s.wrap !== 'none') {
+    const w = WRAP[s.wrap]; core = (bd ? `${D(s.body.dir)} ${bd} ` : '') + w[0]; aka = bd ? '' : w[1];
+    if (s.wrap === 'ffimp' && s.stance === 'nollie') pre = '';
+    return {name: cap((pre + core).trim()), aka};
+  }
+  if (!bd && !ed && F === 'none' && s.style && s.style !== 'none') {
+    core = s.style === 'north' ? 'ollie north' : 'ollie south';
+    aka = s.style === 'north' ? 'front foot kicked off the nose' : 'back foot kicked off the tail';
+    if (s.stance === 'nollie') core = core.replace('ollie', 'nollie'), pre = '';
+    return {name: cap((pre + core).trim()), aka};
+  }
+  if (s.stance === 'nollie' && bd === 180 && s.body.dir === 'bs' && F === 'kick' && n === 1 && Math.abs(G.pBoard) === 180 && Math.sign(G.pBoard) !== Math.sign(G.pb)) {
+    return {name: 'Ghetto bird', aka: 'nollie hardflip with a backside 180 body turn'};
+  }
+  if (s.varial && bd) {
+    core = `${D(s.body.dir)} body varial` + (fl ? ' ' + fl : '');
+    if (!fl) aka = 'sex change (old-school name)';
+  } else if (!bd) {
+    if (!ed) { core = fl || (s.stance === 'nollie' ? '' : 'ollie'); if (!core) { core = 'nollie'; pre = ''; } }
+    else if (F === 'none') {
+      core = dirW(sdir) + (ed === 180 ? 'pop shove-it' : ed + ' shove-it');
+      if (ed === 360 && sdir === 'bs') aka = '3 shuv';
+      if (ed === 180 && sdir === 'bs') aka = 'backside pop shove-it';
+      if (ed === 540 && sdir === 'bs') aka = '5 shuv';
+    } else {
+      const T = {'kick-bs-180':['varial kickflip','varial flip'], 'kick-fs-180':['hardflip',''], 'kick-bs-360':['360 flip','tre flip'],
+        'kick-fs-360':['360 hardflip',''], 'heel-fs-180':['varial heelflip','varial heel'], 'heel-bs-180':['inward heelflip','inward heel'],
+        'heel-fs-360':['laser flip','laser (heelflip + frontside 360 shove-it)'], 'heel-bs-360':['360 inward heelflip',''],
+        'kick-bs-540':['540 flip','kickflip + 540 shove-it'], 'kick-bs-720':['720 flip','kickflip + 720 shove-it'], 'heel-fs-540':['540 laser flip','']};
+      const k = T[`${F}-${sdir}-${ed}`];
+      if (k) { core = MULT(n) + k[0]; aka = n === 1 ? k[1] : ''; }
+      else core = `${fl} ${D(sdir)} ${ed} shove-it`;
+    }
+  } else if (!ed) {
+    if (s.stance === 'fakie' && s.body.dir === 'bs' && (bd === 180 || bd === 360)) {
+      pre = ''; core = (bd === 180 ? 'half-cab' : 'full cab') + (fs2 ? ' ' + fs2 : '');
+      aka = `fakie backside ${bd}` + (fl ? ' ' + fl : '');
+    } else {
+      core = bd === 180 ? `${D(s.body.dir)} ${fs2 || '180'}` : `${D(s.body.dir)} ${bd}` + (fl ? ' ' + fl : '');
+      if (bd === 180 && fl) aka = `${D(s.body.dir)} 180 ${fl}`;
+      if (bd === 180 && !fl) aka = `${s.body.dir === 'fs' ? 'FS' : 'BS'} 180 ollie`;
+    }
+  } else if (same && bd === 180 && ed === 180) {
+    core = dirW(s.body.dir) + 'bigspin' + (fs2 ? ' ' + fs2 : '');
+    if (F === 'kick' && n === 1) aka = dirW(s.body.dir) + 'bigflip';
+    if (F === 'heel' && n === 1) aka = dirW(s.body.dir) + 'big heelflip';
+  } else if (same && bd === 180 && ed === 360) {
+    core = F === 'kick' && n === 1 ? dirW(s.body.dir) + 'biggerflip' : dirW(s.body.dir) + 'biggerspin' + (fs2 ? ' ' + fs2 : '');
+    aka = F === 'kick' ? 'biggerspin kickflip' : 'biggerspin: 540 shove-it with a 180 body turn';
+  } else if (same && bd === 360 && ed === 180) {
+    core = dirW(s.body.dir) + (F === 'none' ? 'gazelle spin' : 'gazelle ' + fs2);
+    aka = F === 'none' ? 'gazelle: 540 shove-it with a 360 body turn' : '';
+  } else {
+    core = `${D(s.body.dir)} ${bd}` + (fl ? ' ' + fl : '') + ` with a ${D(sdir)} ${ed} shove-it`;
+  }
+  return {name: cap((pre + late + core).trim()), aka};
+}
+const OUTS = {kick:'kickflip out', heel:'heelflip out', shuv:'shove-it out', fs180:'frontside 180 out', bs180:'backside 180 out', fakie:'to fakie'};
+function grindName(s){
+  const side = sideOf(s), G = GR[s.g];
+  const pre = {normal:'', fakie:'fakie ', switch:'switch ', nollie:'nollie '}[s.stance];
+  const fin = s.fin && s.fin !== 'none' ? (s.fin === 'kick' ? 'kickflip ' : 'heelflip ') : '';
+  const out = s.fout && s.fout !== 'none' ? ' ' + OUTS[s.fout] : '';
+  const main = G.noSide ? G.label : D(side) + ' ' + G.label;
+  const short = G.noSide ? G.short : side.toUpperCase() + ' ' + G.short;
+  return {name: cap(pre + fin + main + out), aka: G.mullen ? 'Rodney Mullen-era ledge trick' : pre + fin + short + out, side};
+}
+const nameOf = s => s.kind === 'grind' ? grindName(s) : airName(s);
+
+function ridesAway(s){
+  if (s.kind === 'grind') {
+    const turned = ['fs180','bs180','fakie'].includes(s.fout);
+    if (!turned) return {normal:'Normal stance, same as it went in', fakie:'Fakie, same as it went in', switch:'Switch, same as it went in', nollie:'Normal stance'}[s.stance];
+    return {normal:'Fakie (turned 180 on the way out)', fakie:'Normal stance (turned 180 on the way out)', switch:'Switch fakie (turned 180 on the way out)', nollie:'Fakie (turned 180 on the way out)'}[s.stance];
+  }
+  const G = geo(s);
+  const odd = a => Math.round(Math.abs(a) / 180) % 2 === 1;
+  const leadFront0 = s.stance === 'normal' || s.stance === 'nollie';
+  const swapped0 = s.stance === 'switch';
+  const leadFront = leadFront0 !== odd(G.pb);
+  const swapped = swapped0 !== odd(G.pb - G.pBoard);
+  if (leadFront) return 'Normal stance (front foot leading)';
+  return swapped ? 'Switch (back foot leading, feet swapped on the board; often just called riding away fakie)' : 'Fakie (rolling backwards, back foot leading)';
+}
+
+function parseAir(stance, body, extra, flip, n, spot, o){
+  const b = body === '0' ? {dir:'bs', deg:0} : {dir: body.slice(0,2), deg: +body.slice(2)};
+  let varial = false, e = {mode:'bs', deg:0};
+  if (extra === 'varial') varial = true;
+  else if (extra !== '0') { const m = extra.match(/^(fs|bs|same|opp)(\d+)$/); e = {mode:m[1], deg:+m[2]}; }
+  o = o || {};
+  return {kind:'air', stance, body:b, extra:e, varial, flip:flip || 'none', n:n || 1, spot:spot || 'flat', wrap:o.wrap || 'none', late:!!o.late, style:o.style || 'none'};
+}
+const parseGrind = (g, side, stance, obstacle, fin, fout) => ({kind:'grind', g, stance: stance || 'normal', toe: toeFor(g, side || 'fs', stance || 'normal'),
+  obstacle: obstacle || (['noseslide','tailslide','casper','primo'].includes(g) ? 'ledge' : 'rail'), fin: fin || 'none', fout: fout || 'none'});
+const A = parseAir, Gd = parseGrind;
+const LIBRARY = [
+ ['Basics', [A('normal','0','0'), A('nollie','0','0'), A('fakie','0','0'), A('switch','0','0'), A('normal','0','bs180'), A('normal','0','fs180'), A('normal','0','bs360'),
+   A('normal','fs180','0'), A('normal','bs180','0'), A('fakie','bs180','0'), A('fakie','bs360','0'), A('normal','bs180','same180'), A('normal','bs180','varial')]],
+ ['Flip tricks', [A('normal','0','0','kick'), A('normal','0','0','heel'), A('normal','0','0','kick',2), A('normal','0','bs180','kick'), A('normal','0','fs180','heel'),
+   A('normal','0','fs180','kick'), A('normal','0','bs180','heel'), A('normal','0','bs360','kick'), A('normal','0','fs360','heel'),
+   A('nollie','0','0','kick'), A('fakie','0','0','kick'), A('switch','0','0','kick'), A('nollie','0','0','heel'), A('switch','0','bs360','kick')]],
+ ['Flips with a body turn', [A('normal','fs180','0','kick'), A('normal','bs180','0','kick'), A('normal','fs180','0','heel'), A('normal','bs180','0','heel'),
+   A('fakie','bs180','0','kick'), A('normal','bs180','same180','kick'), A('normal','fs360','0'), A('normal','bs180','0','kick',1,'stairs'), A('normal','0','bs360','kick',1,'gap')]],
+ ['Advanced flip tricks', [A('normal','0','0','heel',2), A('normal','0','0','kick',3), A('normal','0','fs360','kick'), A('normal','0','bs360','heel'),
+   A('normal','0','bs540','kick'), A('normal','0','bs720','kick'), A('nollie','0','bs360','kick'), A('nollie','0','fs180','kick'), A('nollie','0','bs180','heel'),
+   A('fakie','0','bs360','kick'), A('fakie','bs180','0','heel'), A('fakie','bs360','0','kick'), A('normal','fs360','0','kick'),
+   A('normal','bs180','same180','heel'), A('normal','fs180','same180'), A('normal','bs180','same360'), A('normal','bs180','same360','kick'),
+   A('normal','bs360','same180'), A('normal','bs360','same180','kick'), A('nollie','bs180','opp360','kick')]],
+ ['Weird & old-school flatground', [A('normal','0','0','none',1,'flat',{wrap:'imp'}), A('nollie','0','0','none',1,'flat',{wrap:'ffimp'}), A('normal','0','0','none',1,'flat',{wrap:'fwd'}),
+   A('normal','bs180','0','none',1,'flat',{wrap:'imp'}), A('normal','0','0','kick',1,'flat',{late:true}), A('normal','0','0','heel',1,'flat',{late:true}),
+   A('normal','0','bs180','none',1,'flat',{late:true}), A('normal','0','0','none',1,'flat',{style:'north'}), A('normal','0','0','none',1,'flat',{style:'south'}),
+   A('normal','fs180','varial'), A('normal','0','bs540')]],
+ ['Grinds', [Gd('50-50','fs'), Gd('50-50','bs'), Gd('5-0','fs'), Gd('5-0','bs'), Gd('nosegrind','fs'), Gd('crooked','bs'), Gd('smith','fs'), Gd('smith','bs'), Gd('feeble','fs'), Gd('feeble','bs')]],
+ ['Slides', [Gd('boardslide','bs'), Gd('boardslide','fs'), Gd('lipslide','fs'), Gd('lipslide','bs'), Gd('noseslide','bs'), Gd('noseslide','fs'), Gd('tailslide','bs'), Gd('tailslide','fs')]],
+ ['Flip in & flip out', [Gd('50-50','bs','normal','rail','kick'), Gd('boardslide','fs','normal','rail','kick'), Gd('50-50','fs','normal','ledge','heel'),
+   Gd('5-0','bs','normal','ledge','none','kick'), Gd('noseslide','bs','normal','ledge','none','shuv'), Gd('tailslide','bs','normal','ledge','none','fakie'),
+   Gd('crooked','bs','nollie','ledge','heel'), Gd('feeble','fs','normal','rail','none','heel'), Gd('50-50','fs','normal','ledge','none','bs180'), Gd('lipslide','bs','normal','rail','kick','kick')]],
+ ['Mullen ledge tricks', [Gd('darkslide','fs','normal','ledge'), Gd('darkslide','bs','normal','rail'), Gd('casper','fs','normal','ledge'), Gd('primo','fs','normal','ledge')]]
+];
+return {GR, geo, nameOf, sideOf, toeFor, endLeads, ridesAway, spinDirName, LIBRARY, parseAir, parseGrind, D, cap, OUTS, WRAP};
+})();
+/* ===================== END ENGINE ===================== */
+
+const {GR, geo, nameOf, sideOf, toeFor, ridesAway, spinDirName, LIBRARY, parseAir, parseGrind, D, cap, OUTS, WRAP} = ENGINE;
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store = {get(k, d){ try { return localStorage.getItem(k) || d; } catch(e){ return d; } }, set(k, v){ try { localStorage.setItem(k, v); } catch(e){} }};
+
+let natural = store.get('wtwt-stance', 'goofy');
+let spec = parseAir('normal','0','0','kick');
+let tab = 'spot', quiz = null;
+
+/* ---------- breakdown ---------- */
+function stanceText(s){
+  const other = natural === 'goofy' ? 'regular' : 'goofy';
+  return {normal:[`Normal (${natural})`, 'Front foot leading, back foot pops the tail'],
+          fakie:['Fakie', `Rolling backwards in ${natural} stance, back foot pops the tail at the front`],
+          switch:['Switch', `Opposite stance (looks ${other}), pops off the tail`],
+          nollie:['Nollie', `Normal ${natural} stance, front foot pops the nose, back foot does the flick`]}[s.stance];
+}
+function rows(s){
+  const st = stanceText(s), out = [['Stance in', st[0], st[1], 'var(--stance)']];
+  if (s.kind === 'air') {
+    const G = geo(s);
+    out.push(['Body', s.body.deg ? `${cap(D(s.body.dir))} ${s.body.deg}` : 'No turn',
+      s.body.deg ? (s.body.dir === 'fs' ? 'Chest opens toward where they’re heading' : 'Back turns toward where they’re heading first') : 'Shoulders stay facing the same way', 'var(--body)']);
+    if (s.wrap && s.wrap !== 'none') {
+      out.push(['End over end', cap(WRAP[s.wrap][0]), {imp:'The back foot scoops and the board wraps vertically around it, nose up and back over the foot', ffimp:'Popped off the nose; the front foot stays against the board as it wraps a full 360 end over end around that foot, like a baton',
+        fwd:'Ollie, then the front foot slides off the nose and pushes it down: the board turns half end over end between the legs while half-flipping, so it lands grip up with nose and tail swapped. Popped off the tail, and no foot stays wrapped on it'}[s.wrap], 'var(--flip)']);
+    } else {
+      let sp, sps;
+      if (s.varial && s.body.deg) { sp = 'Board stays put'; sps = 'Only the body turns, so the feet land swapped (body varial)'; }
+      else if (!s.extra.deg) { sp = s.body.deg ? 'Turns with the body' : 'No spin'; sps = s.body.deg ? 'Board and body rotate together' : 'Board stays pointing the same way'; }
+      else { const d = spinDirName(s, G); sp = `${cap(D(d))} ${s.extra.deg} shove-it` + (s.body.deg ? ' on top of the body turn' : '');
+        sps = (d === 'bs' ? 'Popping foot scoops the tail back, behind the heels' : 'Popping foot pushes the tail forward, out past the toes') + `; board turns ${Math.abs(G.pBoard)}° in total`; }
+      out.push(['Board spin', sp, sps, 'var(--spin)']);
+      const nW = {1:'', 2:'Double ', 3:'Triple '}[s.n || 1];
+      out.push(['Flip', s.flip === 'none' ? 'No flip' : `${nW}${s.flip === 'kick' ? 'kickflip' : 'heelflip'}`.replace(/^./, c => c.toUpperCase()),
+        s.flip === 'none' ? 'Front foot just drags up to level the board' : s.flip === 'kick' ? 'Front foot drags up and flicks off forward and out over the toe side, so the yellow toe edge comes up first' : 'Front heel kicks forward off the nose toward the heel side, so the heel edge comes up first', 'var(--flip)']);
+      if (s.late && (s.flip !== 'none' || s.extra.deg)) out.push(['Timing', 'Late', 'Ollies first, then flicks or scoops at the top of the jump', 'var(--flip)']);
+    }
+    if (s.style && s.style !== 'none') out.push(['Foot', s.style === 'north' ? 'Front foot off the nose' : 'Back foot off the tail', s.style === 'north' ? 'Front foot kicks forward off the nose at the top, then comes back to catch' : 'Back foot kicks back off the tail at the top, then comes back to catch', 'var(--body)']);
+    out.push(['Spot', {flat:'Flatground', gap:'Over a gap', stairs:'Down a set of stairs'}[s.spot], 'Same trick name whatever it goes over', 'var(--soft)']);
+  } else {
+    const side = sideOf(s), G = GR[s.g];
+    out.push(['Approach', s.toe ? 'Obstacle in front of the toes' : 'Obstacle behind the heels', s.toe ? 'Facing the rail as they roll up' : 'Back to the rail as they roll up', 'var(--body)']);
+    if (s.fin && s.fin !== 'none') out.push(['Flip in', s.fin === 'kick' ? 'Kickflip in' : 'Heelflip in', 'Flips the board on the way up and catches it on the obstacle; the flip goes first in the name', 'var(--flip)']);
+    out.push(['Contact', cap(G.short), G.contact, 'var(--grind)']);
+    if (!G.noSide) out.push(['Why ' + D(side), G.slide ? `They turn ${D(side)} 90° into it` : `Grinds go by approach: ${s.toe ? 'toes facing it = frontside' : 'heels toward it = backside'}`,
+      G.slide ? `Slides are named by the way the body turns, so a ${G.short} with the obstacle ${s.toe ? 'in front' : 'behind'} is ${D(side)}` : 'Look at which way the chest faces the rail', 'var(--spin)']);
+    if (s.fout && s.fout !== 'none') out.push(['Out', cap(OUTS[s.fout]), {kick:'Kickflips off the end before landing', heel:'Heelflips off the end before landing', shuv:'Pops the board into a shove-it off the end',
+      fs180:'Turns frontside 180 off the end and rides away fakie', bs180:'Turns backside 180 off the end and rides away fakie', fakie:'Keeps turning the same way off the end so they roll away fakie'}[s.fout] + '; the way out goes last in the name', 'var(--flip)']);
+    out.push(['Obstacle', cap(s.obstacle), '', 'var(--soft)']);
+  }
+  out.push(['Rides away', ridesAway(s), '', 'var(--soft)']);
+  return out;
+}
+const KEY = '<div class="key"><span><i style="background:#ff6a3d"></i>Front foot</span><span><i style="background:#f2b705"></i>Toe-side edge</span><span><i style="background:#e8432a"></i>Nose underside</span></div>';
+function renderBreakdown(hidden){
+  $('#bd').hidden = !!hidden;
+  if (hidden) { $('#bd').open = false; return; }
+  $('#breakdown').innerHTML = rows(spec).map(r => `<div class="row" style="--c:${r[3]}"><b>${esc(r[0])}</b><span>${esc(r[1])}${r[2] ? `<small>${esc(r[2])}</small>` : ''}</span></div>`).join('') + KEY;
+}
+function renderName(hidden){
+  const n = nameOf(spec);
+  $('#tname').textContent = hidden ? 'Name this trick' : n.name;
+  const a = $('#taka'); a.hidden = hidden || !n.aka; a.textContent = n.aka ? 'aka ' + n.aka : '';
+}
+
+/* ---------- panels ---------- */
+function opt(key, val, label, term, cur){ return `<button data-k="${key}" data-v="${val}" aria-pressed="${String(cur) === String(val)}">${esc(label)}${term ? `<em>${esc(term)}</em>` : ''}</button>`; }
+function q(title, hint, opts){ return `<div class="q"><p>${esc(title)}</p>${hint ? `<div class="hint">${esc(hint)}</div>` : ''}<div class="opts">${opts.join('')}</div></div>`; }
+function grindChoice(s){ const m = {'50-50':['both',''], '5-0':['back','up'], smith:['back','near'], feeble:['back','far'], nosegrind:['front','straight'], crooked:['front','angled'], boardslide:['middle','lead'], lipslide:['middle','trail'], noseslide:['nose',''], tailslide:['tail',''], darkslide:['dark',''], casper:['casper',''], primo:['primo','']}; return m[s.g]; }
+function renderSpot(){
+  const s = spec; let h = '';
+  h += q('Touch a rail or ledge?', '', [opt('kind','air','No, it flew','flip / air',s.kind), opt('kind','grind','Yes, grind or slide','',s.kind)]);
+  h += q('Rolling in how?', 'Not sure? Leave it on normal.', [opt('stance','normal','Normal','',s.stance), opt('stance','fakie','Backwards','fakie',s.stance),
+    opt('stance','switch','Other foot forward','switch',s.stance), opt('stance','nollie','Popped the nose','nollie',s.stance)]);
+  if (s.kind === 'air') {
+    const wrapped = s.wrap && s.wrap !== 'none';
+    h += q('Did the body turn?', '', [opt('bdeg',0,'No','',s.body.deg), opt('bdeg',180,'Half','180',s.body.deg), opt('bdeg',360,'Full','360',s.body.deg)]);
+    if (s.body.deg) h += q('Which way?', '', [opt('bdir','fs','Chest opened forward','frontside',s.body.dir), opt('bdir','bs','Back turned forward','backside',s.body.dir)]);
+    h += q('Board went end over end (nose over tail)?', 'Usually no. Yes means an impossible or forward flip.', [opt('wrap','none','No','',s.wrap), opt('wrap','imp','Wrapped around back foot','impossible',s.wrap),
+      opt('wrap','ffimp','Wrapped around front foot','front foot impossible',s.wrap), opt('wrap','fwd','Flipped forward between legs','forward flip',s.wrap)]);
+    if (!wrapped) {
+      const sv = s.varial ? 'varial' : s.extra.deg;
+      const sopts = [opt('spin',0,s.body.deg ? 'Turned with body' : 'No','',sv), opt('spin',180,'Half','180',sv), opt('spin',360,'Full','360',sv), opt('spin',540,'1½','540',sv), opt('spin',720,'Two full','720',sv)];
+      if (s.body.deg) sopts.push(opt('spin','varial','Board stayed put','body varial',sv));
+      h += q(s.body.deg ? 'Board spun flat more than the body?' : 'Board spun flat like a propeller?', '', sopts);
+      if (s.extra.deg && !s.varial) {
+        h += s.body.deg ? q('Spin direction?', '', [opt('sdir','same','Same as body','',s.extra.mode), opt('sdir','opp','Against body','',s.extra.mode)])
+          : q('Spin direction?', 'Watch the popping foot.', [opt('sdir','bs','Scooped back, behind heels','backside',s.extra.mode), opt('sdir','fs','Pushed forward, past toes','frontside',s.extra.mode)]);
+      }
+      h += q('Did the board flip?', 'Yellow edge = toe side.', [opt('flip','none','No','',s.flip), opt('flip','kick','Toe edge up first','kickflip',s.flip), opt('flip','heel','Heel edge up first','heelflip',s.flip)]);
+      if (s.flip !== 'none') h += q('How many flips?', '', [opt('n',1,'One','',s.n), opt('n',2,'Two','double',s.n), opt('n',3,'Three','triple',s.n)]);
+      if (s.flip !== 'none' || s.extra.deg) h += q('When did it flip or spin?', '', [opt('late',0,'Right off the pop','',s.late ? 1 : 0), opt('late',1,'At the top, after an ollie','late',s.late ? 1 : 0)]);
+      if (!s.body.deg && !s.extra.deg && s.flip === 'none') h += q('Did a foot come off the board?', '', [opt('style','none','No','',s.style), opt('style','north','Front foot kicked forward','ollie north',s.style), opt('style','south','Back foot kicked back','ollie south',s.style)]);
+    }
+    h += q('Went over?', '', [opt('spot','flat','Flat','',s.spot), opt('spot','gap','Gap','',s.spot), opt('spot','stairs','Stairs','',s.spot)]);
+  } else {
+    const [c, sub] = grindChoice(s), G = GR[s.g];
+    h += q('Obstacle as they rolled up?', '', [opt('toe',1,'In front of toes','facing it',s.toe ? 1 : 0), opt('toe',0,'Behind heels','back to it',s.toe ? 1 : 0)]);
+    if (!G.mullen) h += q('Flip on the way in?', '', [opt('fin','none','No, just popped on','',s.fin), opt('fin','kick','Kickflip in','',s.fin), opt('fin','heel','Heelflip in','',s.fin)]);
+    h += q('What touched it?', '', [opt('contact','both','Both trucks','50-50',c), opt('contact','back','Back truck','5-0 / smith / feeble',c), opt('contact','front','Front truck','nosegrind / crook',c),
+      opt('contact','middle','Middle, board across','board / lipslide',c), opt('contact','nose','Just the nose','noseslide',c), opt('contact','tail','Just the tail','tailslide',c),
+      opt('contact','dark','Upside down, board across','darkslide',c), opt('contact','casper','Upside down, tail tip on it','casperslide',c), opt('contact','primo','Board on its side','primo slide',c)]);
+    if (c === 'back') h += q('Front of the board?', '', [opt('sub','up','Up in the air','5-0',sub), opt('sub','near','Dipped on their side','smith',sub), opt('sub','far','Over the far side','feeble',sub)]);
+    if (c === 'front') h += q('Board straight or angled?', '', [opt('sub','straight','Straight','nosegrind',sub), opt('sub','angled','Angled across','crooked',sub)]);
+    if (c === 'middle') h += q('Which end went over first?', '', [opt('sub','lead','Front end','boardslide',sub), opt('sub','trail','Back end','lipslide',sub)]);
+    if (!G.mullen) h += q('How did they come off?', '', [opt('fout','none','Popped off normally','',s.fout), opt('fout','kick','Kickflip out','',s.fout), opt('fout','heel','Heelflip out','',s.fout),
+      opt('fout','shuv','Shove-it out','',s.fout), ...(G.slide ? [opt('fout','fakie','Kept turning, rolled away fakie','to fakie',s.fout)] : [opt('fout','fs180','Turned 180, chest first','frontside 180 out',s.fout), opt('fout','bs180','Turned 180, back first','backside 180 out',s.fout)])]);
+    h += q('Rail or ledge?', '', [opt('obstacle','rail','Rail','',s.obstacle), opt('obstacle','ledge','Ledge','',s.obstacle)]);
+  }
+  $('#panel').innerHTML = h;
+}
+function onSpot(k, v){
+  const s = spec;
+  if (k === 'kind') spec = v === 'air' ? parseAir(s.stance,'0','0','kick') : parseGrind('50-50','fs',s.stance);
+  else if (k === 'stance') { if (s.kind === 'grind') { const side = sideOf(s); s.stance = v; s.toe = toeFor(s.g, side, v); } else s.stance = v; }
+  else if (k === 'bdeg' || k === 'bdir') {
+    const pe = geo(s).pe;
+    if (k === 'bdeg') { s.body.deg = +v; if (!s.body.deg) s.varial = false; else s.style = 'none'; } else s.body.dir = v;
+    if (s.extra.deg && !s.varial) { const G = geo({...s, extra:{mode:'bs', deg:0}}); const sb = Math.sign(pe);
+      s.extra.mode = s.body.deg ? (sb === Math.sign(G.pb) ? 'same' : 'opp') : (sb === Math.sign(G.spinS('bs')) ? 'bs' : 'fs'); }
+  }
+  else if (k === 'spin') { if (v === 'varial') { s.varial = true; s.extra.deg = 0; } else { s.varial = false; s.extra.deg = +v; if (s.extra.deg) s.style = 'none';
+      if (s.body.deg && (s.extra.mode === 'bs' || s.extra.mode === 'fs')) s.extra.mode = 'same'; if (!s.body.deg && (s.extra.mode === 'same' || s.extra.mode === 'opp')) s.extra.mode = 'bs'; } }
+  else if (k === 'sdir') s.extra.mode = v;
+  else if (k === 'flip') { s.flip = v; if (v !== 'none') s.style = 'none'; else s.n = 1; }
+  else if (k === 'n') s.n = +v;
+  else if (k === 'spot') s.spot = v;
+  else if (k === 'wrap') { s.wrap = v; if (v !== 'none') { s.flip = 'none'; s.extra.deg = 0; s.varial = false; s.late = false; s.style = 'none'; } }
+  else if (k === 'late') s.late = v === '1';
+  else if (k === 'style') s.style = v;
+  else if (k === 'fin') s.fin = v;
+  else if (k === 'fout') s.fout = v;
+  else if (k === 'toe') s.toe = v === '1';
+  else if (k === 'contact' || k === 'sub') {
+    let [c, sub] = grindChoice(s); if (k === 'contact') { c = v; sub = {back:'up', front:'straight', middle:'lead'}[c] || ''; } else sub = v;
+    const side = sideOf(s);
+    s.g = {both:'50-50', nose:'noseslide', tail:'tailslide', dark:'darkslide', casper:'casper', primo:'primo'}[c] || {back:{up:'5-0', near:'smith', far:'feeble'}, front:{straight:'nosegrind', angled:'crooked'}, middle:{lead:'boardslide', trail:'lipslide'}}[c][sub];
+    if (GR[s.g].mullen) { s.fin = 'none'; s.fout = 'none'; }
+    if (s.fout === 'fakie' && !GR[s.g].slide) s.fout = 'none';
+    if ((s.fout === 'fs180' || s.fout === 'bs180') && GR[s.g].slide) s.fout = 'none';
+  }
+  else if (k === 'obstacle') s.obstacle = v;
+  apply(true);
+}
+function renderLib(){
+  const cur = nameOf(spec).name;
+  $('#panel').innerHTML = '<div class="lib">' + LIBRARY.map((g, gi) => `<h3>${esc(g[0])}</h3><div class="grid">` +
+    g[1].map((t, ti) => { const n = nameOf(t).name + (t.spot && t.spot !== 'flat' ? ` (${t.spot})` : ''); return `<button data-g="${gi}" data-i="${ti}" aria-current="${nameOf(t).name === cur && (t.spot || 'flat') === (spec.spot || 'flat') && t.kind === spec.kind}">${esc(n)}</button>`; }).join('') + '</div>').join('') + '</div>';
+}
+const clone = o => JSON.parse(JSON.stringify(o));
+const POOL = LIBRARY.flatMap(g => g[1]).filter((t, i, a) => a.findIndex(u => nameOf(u).name === nameOf(t).name) === i);
+function newQuiz(){
+  const pick = POOL[Math.floor(Math.random() * POOL.length)];
+  const same = POOL.filter(t => t.kind === pick.kind && nameOf(t).name !== nameOf(pick).name).sort(() => Math.random() - .5).slice(0, 3);
+  const opts = [pick, ...same].map(t => nameOf(t).name).sort(() => Math.random() - .5);
+  quiz = {...(quiz || {score:0, total:0, streak:0}), answer: nameOf(pick).name, opts, done:false, pick:null};
+  spec = clone(pick); setCam(['side','front','follow','side'][Math.floor(Math.random() * 4)]); apply();
+}
+function renderQuiz(){
+  $('#panel').innerHTML = `<div class="quiz"><div class="score"><span>Score ${quiz.score}/${quiz.total}</span><span>Streak ${quiz.streak}</span></div>
+   ${quiz.done ? '<button class="next" id="next">Next trick</button>' : ''}
+   <div class="ans">${quiz.opts.map(o => `<button data-a="${esc(o)}" class="${quiz.done ? (o === quiz.answer ? 'right' : (o === quiz.pick ? 'wrong' : '')) : ''}" ${quiz.done ? 'disabled' : ''}>${esc(o)}</button>`).join('')}</div>
+   <div class="msg">${quiz.done ? (quiz.pick === quiz.answer ? 'Nailed it.' : `It was a ${esc(quiz.answer)}. Open the breakdown to see why.`) : 'Try ¼× speed, the Feet camera and Strobe.'}</div></div>`;
+}
+function renderPanel(){
+  document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === tab));
+  if (tab === 'spot') renderSpot(); else if (tab === 'lib') renderLib(); else if (quiz) renderQuiz();
+}
+$('#tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; tab = b.dataset.t; $('#scroller').scrollTop = 0;
+  if (tab === 'quiz') { quiz = null; newQuiz(); } else apply(); });
+$('#panel').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.k) onSpot(b.dataset.k, b.dataset.v);
+  else if (b.dataset.g) { spec = clone(LIBRARY[+b.dataset.g][1][+b.dataset.i]); apply(true); }
+  else if (b.dataset.a && quiz && !quiz.done) { quiz.pick = b.dataset.a; quiz.done = true; quiz.total++; if (quiz.pick === quiz.answer) { quiz.score++; quiz.streak++; } else quiz.streak = 0; apply(true); }
+  else if (b.id === 'next') newQuiz();
+});
+function apply(keepScroll){
+  const sc = $('#scroller').scrollTop;
+  const hidden = tab === 'quiz' && quiz && !quiz.done;
+  renderName(hidden); renderBreakdown(hidden); renderPanel(); rebuildScene(); t = 0;
+  if (keepScroll) $('#scroller').scrollTop = sc;
+}
+
+/* ===================== 3D ===================== */
+let t = 0, playing = true, speed = +store.get('wtwt-speed', '0.5'), strobe = false;
+const stage = $('#stage'), canvas = $('#cv');
+if (!window.THREE) { $('#phase').textContent = '3D could not load'; throw new Error('three missing'); }
+const V = (x, y, z) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0);
+const scene = new THREE.Scene(); scene.fog = new THREE.Fog(0xe6dcc8, 22, 60);
+const renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:true}); renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const camera = new THREE.PerspectiveCamera(40, 1, 0.05, 200);
+const controls = new THREE.OrbitControls(camera, canvas); controls.enableDamping = true; controls.enablePan = false; controls.minDistance = 0.8; controls.maxDistance = 22; controls.maxPolarAngle = Math.PI * 0.495;
+scene.add(new THREE.HemisphereLight(0xeaf4ff, 0x7d6f5c, 0.48)); scene.add(new THREE.AmbientLight(0xffffff, 0.06));
+const sun = new THREE.DirectionalLight(0xffe9cc, 0.78); sun.position.set(3, 9, 5); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); sun.shadow.radius = 3;
+sun.shadow.bias = -0.001; sun.shadow.normalBias = 0.02;
+Object.assign(sun.shadow.camera, {left:-4, right:4, top:4, bottom:-4, near:1, far:25}); scene.add(sun, sun.target);
+const TOON = (() => { const d = new Uint8Array([120,120,120, 185,185,185, 255,255,255]); const tx = new THREE.DataTexture(d, 3, 1, THREE.RGBFormat); tx.minFilter = tx.magFilter = THREE.NearestFilter; tx.needsUpdate = true; return tx; })();
+const F = c => new THREE.MeshToonMaterial({color:c, gradientMap:TOON});
+const INK = new THREE.MeshBasicMaterial({color:0x1d1b22, side:THREE.BackSide});
+// ink outline: a slightly larger back-face copy of the mesh
+const inked = (m, k = 1.08) => { const o = new THREE.Mesh(m.geometry, INK); o.scale.set(k, 1 + (k - 1) * .25, k); o.userData.ink = true; m.add(o); return m; };
+const FS = c => new THREE.MeshToonMaterial({color:c, gradientMap:TOON, side:THREE.DoubleSide});
+
+/* ---------- park (world, built once, low poly) ---------- */
+const park = new THREE.Group(); scene.add(park);
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(160, 160), F(0x9f9686)); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; park.add(ground);
+const grid = new THREE.GridHelper(160, 40, 0x958e80, 0x958e80); grid.position.y = 0.003; park.add(grid);
+function pbox(w, h, d, x, y, z, c, ry){ const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), F(c)); m.position.set(x, y, z); if (ry) m.rotation.y = ry; m.receiveShadow = true; park.add(m); return m; }
+function quarter(x, z, ry, w){
+  const sh = new THREE.Shape(); const r = 1.6, n = 6; sh.moveTo(0, 0); sh.lineTo(r + .3, 0); sh.lineTo(r + .3, r + .1); sh.lineTo(r, r + .1);
+  for (let i = n; i >= 0; i--) { const a = (i / n) * Math.PI / 2; sh.lineTo(r - Math.cos(a) * r, r - Math.sin(a) * r); }
+  const g = new THREE.ExtrudeGeometry(sh, {depth:w, bevelEnabled:false}); g.translate(-r - .3, 0, -w / 2);
+  const m = new THREE.Mesh(g, F(0xc7bfae)); m.position.set(x, 0, z); m.rotation.y = ry; m.receiveShadow = true; park.add(m);
+  const cop = new THREE.Mesh(new THREE.CylinderGeometry(.04, .04, w, 6), F(0x9aa1a8)); cop.rotation.x = Math.PI / 2; cop.position.set(0, r + .1, 0); m.add(cop);
+}
+quarter(-2, -8, -Math.PI / 2, 6); quarter(9, -7.5, -Math.PI / 2, 4);
+pbox(3, .5, 1.6, 4, .25, -5.5, 0xbdb5a3); pbox(1.2, .5, 1.6, 2, .25, -5.5, 0xbdb5a3);
+pbox(4, .45, .5, -7, .225, 5.5, 0xb3ab99);
+[[-14,-18,7,6,9,0xcf8f6b],[-5,-20,6,9,8,0x8fa3b8],[5,-19,8,5,8,0xd7c7a2],[15,-17,6,7,7,0xa8b9a0],[24,-12,5,6,10,0xc79f8a],[-22,-12,6,5,8,0xb6a8c4],[-26,6,5,6,9,0xd2b48c],[26,8,6,7,8,0x9fb1c2],[0,24,9,6,10,0xc9b79c],[16,22,6,8,8,0xb8a48e],[-14,22,7,6,7,0x9db3a2]]
+ .forEach(([x,z,w,h,d,c]) => { pbox(w, h, d, x, h / 2, z, c); pbox(w * .9, .25, d * .9, x, h + .12, z, 0x6d6a66); });
+for (let i = -6; i <= 6; i++) { const p = pbox(.06, 1.4, .06, i * 2.5, .7, -11, 0x7c8288); }
+pbox(30, .04, .04, 0, 1.38, -11, 0x7c8288); pbox(30, .04, .04, 0, .1, -11, 0x7c8288);
+const fence = new THREE.Mesh(new THREE.PlaneGeometry(30, 1.3), new THREE.MeshBasicMaterial({color:0x7c8288, transparent:true, opacity:.25, side:THREE.DoubleSide})); fence.position.set(0, .72, -11); park.add(fence);
+
+/* ---------- rider frame (mirrored for goofy/switch) ---------- */
+const root = new THREE.Group(); scene.add(root);
+const spot = new THREE.Group(); root.add(spot);
+const steel = new THREE.MeshPhongMaterial({color:0x8c939a, shininess:60, flatShading:true});
+
+const DECK_H = 0.085, TOP = 0.012;
+// Popsicle deck: rounded nose and tail, bevelled edges, smooth kicks. Colour per vertex:
+// grip on top, white underside with a red nose, yellow toe-side edge, wood heel-side edge.
+const DECK_GEO = (() => {
+  const hw = .1025, sx = .2975, sh = new THREE.Shape();
+  sh.moveTo(-sx, -hw); for (let x = -sx + .04; x < sx; x += .04) sh.lineTo(x, -hw); sh.lineTo(sx, -hw);
+  sh.absarc(sx, 0, hw, -Math.PI / 2, Math.PI / 2, false);
+  for (let x = sx - .04; x > -sx; x -= .04) sh.lineTo(x, hw); sh.lineTo(-sx, hw);
+  sh.absarc(-sx, 0, hw, Math.PI / 2, Math.PI * 1.5, false);
+  let g = new THREE.ExtrudeGeometry(sh, {depth:.012, bevelEnabled:true, bevelThickness:.003, bevelSize:.004, bevelSegments:2, curveSegments:12});
+  g.rotateX(Math.PI / 2); g.translate(0, .006, 0);
+  if (g.index) g = g.toNonIndexed();
+  const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) { const d = Math.abs(p.getX(i)) - .25; if (d > 0) p.setY(i, p.getY(i) + d * d * 1.5 + d * .17); }
+  g.computeVertexNormals();
+  const n = g.attributes.normal, col = new Float32Array(p.count * 3), c = new THREE.Color();
+  for (let i = 0; i < p.count; i++) {
+    const ny = n.getY(i), x = p.getX(i), z = p.getZ(i);
+    if (ny > .55) c.setHex(0x1c1c1c); else if (ny < -.55) c.setHex(x > .27 ? 0xe8432a : 0xf4f1ea); else c.setHex(z > 0 ? 0xf2b705 : 0xc29a63);
+    col.set([c.r, c.g, c.b], i * 3);
+  }
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  return g;
+})();
+function makeBoard(ghost){
+  const g = new THREE.Group();
+  const mat = c => ghost ? new THREE.MeshBasicMaterial({color:c, transparent:true, opacity:0.22, depthWrite:false}) : F(c);
+  const deckMat = ghost ? new THREE.MeshBasicMaterial({vertexColors:true, transparent:true, opacity:0.25, depthWrite:false})
+                        : new THREE.MeshToonMaterial({vertexColors:true, gradientMap:TOON});
+  const dk = new THREE.Mesh(DECK_GEO, deckMat); g.add(dk);
+  if (!ghost) { const o = new THREE.Mesh(DECK_GEO, INK); o.scale.set(1.02, 1.5, 1.06); dk.add(o); }
+  if (!ghost) {
+    const mark = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.002, 0.15), mat(0xf4f1ea)); mark.position.set(0.24, 0.0115, 0); g.add(mark);
+    const tm = mat(0xa9afb5), wm = mat(0xf7f3e8);
+    [0.22, -0.22].forEach(x => {
+      const bp = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.02, 0.07), tm); bp.position.set(x, -0.019, 0); g.add(bp);
+      const hg = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.026, 0.17), tm); hg.position.set(x, -0.045, 0); g.add(hg);
+      [0.095, -0.095].forEach(z => { const w = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.032, 12), wm); w.rotation.x = Math.PI / 2; w.position.set(x, -0.055, z); g.add(w); });
+    });
+    g.traverse(o => { if (o.isMesh) o.castShadow = true; });
+  }
+  return g;
+}
+const board = makeBoard(false); root.add(board);
+const ghosts = []; for (let i = 0; i < 7; i++) { const gb = makeBoard(true); gb.visible = false; root.add(gb); ghosts.push(gb); }
+
+// Cel-shaded skater: smooth rounded parts, ink outlines, legs meet the shoe at the heel
+const rider = new THREE.Group(); root.add(rider);
+const add = (m, k) => { m.castShadow = true; if (k) inked(m, k); rider.add(m); return m; };
+const PANTS = 0x5a6f96, TEE = 0xece6d8, SKIN = 0xd9a77e, HAT = 0xe2483a, HAIR = 0x3a2a22, SHOE_B = 0x2a2c33;
+const limb = (r1, r2, c) => add(new THREE.Mesh(new THREE.CylinderGeometry(r1, r2, 1, 14, 1, true), F(c)), 1.14);
+const ball = (r, c, k = 1.12) => add(new THREE.Mesh(new THREE.SphereGeometry(r, 16, 12), F(c)), k);
+const R = {thighF:limb(.09,.078,PANTS), shinF:limb(.078,.082,PANTS), thighB:limb(.09,.078,PANTS), shinB:limb(.078,.082,PANTS),
+  hipF:ball(.09,PANTS), hipB:ball(.09,PANTS), kneeF:ball(.079,PANTS), kneeB:ball(.079,PANTS),
+  uaF:limb(.06,.052,TEE), laF:limb(.04,.034,SKIN), uaB:limb(.06,.052,TEE), laB:limb(.04,.034,SKIN),
+  shF:ball(.07,TEE), shB:ball(.07,TEE), elF:ball(.042,SKIN), elB:ball(.042,SKIN), handF:ball(.05,SKIN), handB:ball(.05,SKIN),
+  neck:limb(.05,.055,SKIN), head:ball(.135,SKIN,1.07)};
+const torsoGeo = new THREE.LatheGeometry([[0,0],[.15,0],[.165,.12],[.17,.35],[.19,.62],[.17,.8],[.1,.86],[0,.87]].map(([x,y]) => new THREE.Vector2(x, y / .87)), 14);
+R.torso = add(new THREE.Mesh(torsoGeo, F(TEE)), 1.07);
+R.pelvis = add(new THREE.Mesh(new THREE.SphereGeometry(.15, 14, 10), F(PANTS)));
+R.hat = add(new THREE.Mesh(new THREE.SphereGeometry(.143, 16, 8, 0, Math.PI * 2, 0, Math.PI * .5), F(HAT)), 1.06);
+R.cuff = add(new THREE.Mesh(new THREE.CylinderGeometry(.147, .147, .05, 16), F(0xc23a2e)), 1.04);
+R.pom = add(new THREE.Mesh(new THREE.SphereGeometry(.04, 10, 8), F(HAT)), 1.12);
+R.hair = add(new THREE.Mesh(new THREE.SphereGeometry(.136, 18, 14), F(HAIR)));
+R.nape = add(new THREE.Mesh(new THREE.SphereGeometry(.07, 14, 10), F(HAIR)));
+const ear = () => add(new THREE.Mesh(new THREE.SphereGeometry(.032, 10, 8), F(SKIN)), 1.12); R.earF = ear(); R.earB = ear();
+const eye = () => { const m = new THREE.Mesh(new THREE.SphereGeometry(.018, 8, 6), new THREE.MeshBasicMaterial({color:0x1d1b22})); m.scale.set(1, 1.5, .6); rider.add(m); return m; };
+R.eyeF = eye(); R.eyeB = eye();
+R.nose = add(new THREE.Mesh(new THREE.SphereGeometry(.025, 8, 6), F(0xcf946b)));
+const cuffP = () => add(new THREE.Mesh(new THREE.CylinderGeometry(.088, .095, .06, 14), F(0x4c5f84)), 1.08);
+R.cuffF = cuffP(); R.cuffB = cuffP();
+R.belt = add(new THREE.Mesh(new THREE.CylinderGeometry(.168, .17, .07, 16), F(0x3f4a63)), 1.05);
+const shoe = c => { const g = new THREE.Group();
+  const up = inked(new THREE.Mesh(new THREE.SphereGeometry(1, 16, 10), F(c)), 1.06); up.scale.set(.064, .055, .148); up.position.set(0, .055, .01);
+  const tongue = new THREE.Mesh(new THREE.CylinderGeometry(.055, .062, .07, 12), F(c)); tongue.position.set(0, .085, -.065);
+  const sole = inked(new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 18), F(0xfbf8f0)), 1.04); sole.scale.set(.068, .03, .158); sole.position.y = .016;
+  const lace = new THREE.Mesh(new THREE.BoxGeometry(.03, .01, .09), F(0xfbf8f0)); lace.position.set(0, .107, .02); lace.rotation.x = -.35;
+  [up, tongue, sole, lace].forEach(m => { m.castShadow = true; g.add(m); }); rider.add(g); return g; };
+const shoeF = shoe(0xff6a3d), shoeB = shoe(SHOE_B);
+const ANKLE = V(0, .1, -.065);
+function seg(m, a, b){ m.position.copy(a).add(b).multiplyScalar(0.5); m.scale.set(1, Math.max(.01, a.distanceTo(b)), 1); m.quaternion.setFromUnitVectors(UP, b.clone().sub(a).normalize()); }
+const mtx = new THREE.Matrix4();
+function orient(m, a, b, f){ const up = b.clone().sub(a); const len = up.length(); up.normalize(); const x = f.clone().sub(up.clone().multiplyScalar(f.dot(up))).normalize(); const z = x.clone().cross(up);
+  mtx.makeBasis(x, up, z); m.quaternion.setFromRotationMatrix(mtx); m.position.copy(a); m.scale.set(1, len, 1); }
+
+/* ---------- motion model ---------- */
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), lerp = (a, b, u) => a + (b - a) * u;
+const smooth = v => v * v * (3 - 2 * v), ramp = (u, a, b) => { const v = clamp((u - a) / (b - a)); return smooth(v) * 0.35 + v * 0.65; };
+const Q = (axis, ang) => new THREE.Quaternion().setFromAxisAngle(axis, ang), AX = V(1,0,0), AY = V(0,1,0), AZ = V(0,0,1);
+const rad = d => d * Math.PI / 180;
+// keyframe track: [[u, x, y, z], ...] -> Vector3, smooth between keys
+function track(K, u){ if (u <= K[0][0]) return V(K[0][1], K[0][2], K[0][3]);
+  for (let i = 1; i < K.length; i++) if (u <= K[i][0]) { const a = K[i - 1], b = K[i], e = smooth((u - a[0]) / (b[0] - a[0])); return V(lerp(a[1], b[1], e), lerp(a[2], b[2], e), lerp(a[3], b[3], e)); }
+  const l = K[K.length - 1]; return V(l[1], l[2], l[3]); }
+let P = {};
+const tt = x => (x - P.X0) / (P.X1 - P.X0);
+function setupMotion(){
+  const s = spec, G = geo(s);
+  const base = s.stance === 'fakie' ? Math.PI : 0;
+  // k: which end the popping foot is on, in the skater's own frame (+x = nose / front foot)
+  const k = s.stance === 'nollie' ? 1 : -1;
+  P = {s, G, base, qBase: Q(AY, base), k};
+  if (s.kind === 'air') {
+    const wrap = s.wrap && s.wrap !== 'none' ? s.wrap : null;
+    Object.assign(P, {X0:-7, X1:7, XP:-1.0, XL:1.5, H: wrap ? 0.66 : s.spot === 'flat' ? 0.5 : 0.55, wrap});
+    P.wrapSign = wrap === 'imp' ? 1 : -1; P.wrapPiv = wrap === 'imp' ? -.2 : wrap === 'ffimp' ? .2 : 0;
+    P.groundY = x => s.spot === 'stairs' ? (x < -0.45 ? 0.72 : 0) : s.spot === 'gap' ? 0.3 : 0;
+    P.popSign = G.px === -1 ? 1 : -1;
+    const late = !wrap && s.late && (s.flip !== 'none' || s.extra.deg) ? 1 : 0; P.late = late;
+    // feet: popping foot (Pp) and flicking foot (Fl), in the skater frame relative to board centre; y above deck
+    let scZ = 0, scX = 0, sc = 0;
+    if (!wrap && s.extra.deg && !s.varial) { const d = spinDirName(s, G); scZ = d === 'bs' ? -1 : 1; sc = s.extra.deg >= 360 ? .26 : .19; scX = .07; }
+    const z0 = s.flip === 'heel' ? .07 : s.flip === 'kick' ? -.02 : 0;
+    const fz = s.flip === 'kick' ? .24 : s.flip === 'heel' ? -.13 : z0, fx = s.flip === 'kick' ? .14 : s.flip === 'heel' ? .2 : .04, fy = s.flip !== 'none' ? .2 : .12;
+    const P0 = [0, k*.27, 0, 0], P1 = [.08, k*.28, -.005, 0], F0 = [0, -k*.05, 0, z0], END = (x) => [[.86, x, .015, 0], [1, x, 0, 0]];
+    if (wrap) {
+      P.Pp = [P0, P1, [.3, k*.22, .2, 0], [.55, k*.2, .32, 0], ...END(k*.2)];
+      P.Fl = wrap === 'fwd' ? [F0, [.12, -k*.3, .1, 0], [.3, -k*.5, .24, .04], [.5, -k*.42, .34, 0], [.66, -k*.22, .3, 0], ...END(-k*.2)]
+                            : [F0, [.12, -k*.16, .16, 0], [.35, -k*.26, .44, 0], [.6, -k*.2, .36, 0], ...END(-k*.2)];
+    } else if (late) {
+      P.Pp = sc ? [P0, P1, [.26, k*.27, .18, 0], [.48, k*(.28 + scX), .2, scZ * sc], [.6, k*(.26 + scX * .5), .26, scZ * sc * .8], [.72, k*.2, .3, scZ * .03], ...END(k*.2)]
+                : [P0, P1, [.26, k*.27, .18, 0], [.55, k*.2, .3, 0], ...END(k*.2)];
+      P.Fl = [F0, [.14, -k*.2, .06, z0], [.3, -k*.22, .2, z0], [.46, -k*(.2 + fx), fy + .1, fz], [.58, -k*(.22 + fx * .4), .3, fz * .6], [.72, -k*.2, .3, 0], ...END(-k*.2)];
+    } else {
+      P.Pp = sc ? [P0, P1, [.24, k*(.28 + scX), .07, scZ * sc], [.36, k*(.26 + scX * .5), .2, scZ * sc * .8], [.55, k*.2, .3, scZ * .03], ...END(k*.2)]
+                : s.style === 'south' ? [P0, P1, [.28, k*.45, .12, 0], [.45, k*.56, .16, 0], [.64, k*.26, .28, 0], ...END(k*.2)]
+                : [P0, P1, [.22, k*.27, .16, 0], [.5, k*.2, .3, 0], ...END(k*.2)];
+      P.Fl = s.style === 'north' ? [F0, [.14, -k*.2, .08, 0], [.3, -k*.46, .2, .03], [.46, -k*.52, .22, .03], [.64, -k*.22, .28, 0], ...END(-k*.2)]
+           : [F0, [.14, -k*.2, .06, z0], [.27, -k*(.2 + fx), fy, fz], [.4, -k*(.22 + fx * .4), .28, fz * .6], [.56, -k*.2, .3, 0], ...END(-k*.2)];
+    }
+    const mid = wrap ? (wrap === 'fwd' ? 'Push off the nose' : 'Wrap') : late ? 'Ollie, then ' + (sc ? 'scoop' : 'flick') : sc ? 'Scoop' + (s.flip !== 'none' ? ' + flick' : '') : s.flip !== 'none' ? 'Flick' : s.style !== 'none' ? 'Foot off' : 'In the air';
+    P.phases = [[0,'Approach'], [tt(P.XP - .35),'Pop'], [tt(P.XP + (late ? .9 : .45)), mid], [tt(lerp(P.XP, P.XL, .62)),'In the air'], [tt(lerp(P.XP, P.XL, .84)),'Catch & land'], [tt(P.XL + .6),'Roll away']];
+    P.strobeT = [...Array(7)].map((_, i) => tt(lerp(P.XP, P.XL, (i + .5) / 7)));
+  } else {
+    const r = s.toe ? G.tau : -G.tau;
+    Object.assign(P, {X0:-7, X1:9, XP:-1.7, XO:-0.9, XF:3.2, XL:4.3, r, railZ: r * 0.6, yR: s.obstacle === 'rail' ? 0.42 : 0.40});
+    P.side = sideOf(s); P.mullen = !!GR[s.g].mullen;
+    const L = {'5-0':[-.26,.1], smith:[-.25,.13], feeble:[-.25,.13], nosegrind:[-.1,.26], crooked:[-.1,.26]}[s.g] || [-.2,.2];
+    const gf = s.stance === 'fakie' ? {front:-L[0], back:-L[1]} : {front:L[1], back:L[0]};
+    P.grindFeet = {front:[gf.front, TOP + .002, 0], back:[gf.back, TOP + .002, 0], upright:false};
+    if (s.g === 'darkslide') P.grindFeet = {front:[.31, -.012, 0], back:[-.31, -.012, 0], upright:true};
+    if (s.g === 'casper') P.grindFeet = {front:[.15, .1, 0], back:[-.3, -.02, 0], upright:true};
+    if (s.g === 'primo') P.grindFeet = {front:[.2, 0, .108], back:[-.2, 0, .108], upright:true};
+    const inL = s.fin !== 'none' ? (s.fin === 'kick' ? 'Kickflip in' : 'Heelflip in') : P.mullen ? (s.g === 'primo' ? 'Roll onto the edge' : 'Half flip in') : 'Pop on';
+    const outL = s.fout !== 'none' ? cap(OUTS[s.fout]) : P.mullen ? (s.g === 'primo' ? 'Roll back over' : 'Half flip out') : 'Pop off';
+    P.phases = [[0,'Approach'], [tt(P.XP - .2), inL], [tt(P.XO), GR[s.g].slide || P.mullen ? 'Slide' : 'Grind'], [tt(P.XF), outL], [tt(P.XL + .3),'Roll away']];
+    P.strobeT = [...[0,1,2,3].map(i => tt(lerp(P.XP, P.XO, (i + .5) / 4))), ...[0,1,2].map(i => tt(lerp(P.XF, P.XL, (i + .5) / 3)))];
+  }
+}
+
+function airPose(t){
+  const s = P.s, G = P.G, x = lerp(P.X0, P.X1, t), u = clamp((x - P.XP) / (P.XL - P.XP)), inAir = u > 0 && u < 1;
+  const base = inAir ? lerp(P.groundY(P.XP), P.groundY(P.XL), u) : P.groundY(x);
+  const h = 4 * P.H * u * (1 - u);
+  const fdir = P.wrap ? 0 : s.flip === 'kick' ? 1 : s.flip === 'heel' ? -1 : 0;
+  const theta = G.kickSign * fdir * 2 * Math.PI * (s.n || 1) * (P.late ? ramp(u, .42, .86) : ramp(u, .2, .8));
+  const withBody = P.wrap ? rad(G.pb) : rad(s.varial ? 0 : G.pb), extra = P.wrap ? 0 : rad(G.pe);
+  const phiB = withBody * ramp(u, .1, .82) + extra * (P.late ? ramp(u, .4, .88) : ramp(u, .1, .82)), phiBody = rad(G.pb) * smooth(clamp(u / .9));
+  const pop = Math.sin(Math.PI * clamp(u / .4)) * (1 - clamp((u - .3) / .2));
+  const preTilt = x < P.XP ? clamp(1 - (P.XP - x) / .12) : 0;
+  const pitch = P.popSign * ((P.wrap ? .2 : .42) * pop + 0.18 * preTilt);
+  const Q0 = Q(AY, phiB).multiply(Q(AZ, pitch)).multiply(Q(AX, theta)).multiply(P.qBase);
+  const bpos = V(x, base + DECK_H + h, 0);
+  let bq = Q0;
+  if (P.wrap) { const wr = ramp(u, .1, .8);
+    // impossibles: a full 360 wrap end over end around the foot. Forward flip: half end over end plus a half flip, landing grip up with nose and tail swapped
+    const Rw = P.wrap === 'fwd' ? Q(AZ, -Math.PI * wr).multiply(Q(AX, G.kickSign * Math.PI * wr)) : Q(AZ, P.wrapSign * 2 * Math.PI * wr), pv = V(P.wrapPiv, 0, 0);
+    bpos.add(pv.clone().sub(pv.clone().applyQuaternion(Rw)).applyQuaternion(Q0)); bq = Q0.clone().multiply(Rw); }
+  const crouch = Math.max(clamp(1 - Math.abs(x - (P.XP - .3)) / .55) * .85, clamp(1 - Math.abs(x - (P.XL + .3)) / .6) * .9, .5 * Math.sin(Math.PI * u));
+  const w = u < .06 ? 0 : u < .18 ? smooth((u - .06) / .12) : u < .8 ? 1 : u < .9 ? 1 - smooth((u - .8) / .1) : 0;
+  return {bpos, bq, yaw: P.base + phiBody, u, w, crouch, lift: .2 * Math.sin(Math.PI * u), after: u >= .5, air:true};
+}
+function grindPoseAt(x){
+  const s = P.s, r = P.r, g = s.g, tau = P.G.tau;
+  let yaw = 0, pitch = 0, roll = 0, c = [0, -0.06, 0];
+  const nose = s.stance === 'fakie' ? -1 : 1;
+  switch (g) {
+    case '5-0': pitch = .18; c = [-.22, -.06, 0]; break;
+    case 'nosegrind': pitch = -.18; c = [.22, -.06, 0]; break;
+    case 'crooked': yaw = -r * .3; pitch = -.22; c = [.22, -.06, 0]; break;
+    case 'smith': yaw = r * .42; pitch = -.32; c = [-.22, -.06, 0]; break;
+    case 'feeble': yaw = -r * .42; pitch = -.3; c = [-.22, -.06, 0]; break;
+    case 'casper': { const tx = -nose; roll = P.G.kickSign * Math.PI; pitch = -tx * .55; c = [tx * .39, .045, 0]; break; }
+    case 'primo': roll = -tau * Math.PI / 2; c = [0, 0, -tau * .103]; break;
+  }
+  if (GR[g].slide) {
+    yaw = (P.side === 'fs' ? tau : -tau) * Math.PI / 2;
+    c = [0, -0.012, 0];
+    if (g === 'noseslide' || g === 'tailslide') { const e = g === 'noseslide' ? nose : -nose; c = [e * .37, -.012, 0]; pitch = -e * .1; }
+    if (g === 'darkslide') { roll = P.G.kickSign * Math.PI; c = [0, .014, 0]; }
+  }
+  const ql = Q(AY, yaw).multiply(Q(AZ, pitch)).multiply(Q(AX, roll));
+  return {pos: V(x, P.yR, P.railZ).sub(V(...c).applyQuaternion(ql)), ql, yaw, pitch, roll};
+}
+function grindPose(t){
+  const s = P.s, G = P.G, x = lerp(P.X0, P.X1, t);
+  const qOf = (yw, pt, rl) => Q(AY, yw).multiply(Q(AZ, pt)).multiply(Q(AX, rl));
+  const flipR = f => f === 'kick' ? G.kickSign * 2 * Math.PI : f === 'heel' ? -G.kickSign * 2 * Math.PI : 0;
+  const outYaw = gp => s.fout === 'fakie' ? gp.yaw * 2 : s.fout === 'fs180' ? G.bodyS('fs') * Math.PI : s.fout === 'bs180' ? G.bodyS('bs') * Math.PI : 0;
+  const shuvY = s.fout === 'shuv' ? G.spinS('bs') * Math.PI : 0;
+  let pos, yaw = 0, byaw = 0, pitch = 0, roll = 0, crouch = 0, lift = 0, ph = 0, w = 0;
+  if (x < P.XP) { pos = V(x, DECK_H, 0); crouch = clamp(1 - Math.abs(x - (P.XP - .3)) / .55) * .8;
+    pitch = (P.k === -1 ? 1 : -1) * .16 * clamp(1 - (P.XP - x) / .12); }
+  else if (x < P.XO) { const u = (x - P.XP) / (P.XO - P.XP), e = smooth(u), gp = grindPoseAt(x);
+    pos = V(x, lerp(DECK_H, gp.pos.y, e) + (s.fin !== 'none' ? .38 : .28) * Math.sin(Math.PI * u), lerp(0, gp.pos.z, e));
+    yaw = byaw = gp.yaw * e; pitch = gp.pitch * e; roll = gp.roll * e + flipR(s.fin) * ramp(u, .05, .85);
+    crouch = .5; lift = .1 * Math.sin(Math.PI * u); ph = e; if (s.fin !== 'none' || P.mullen) w = Math.sin(Math.PI * u); }
+  else if (x < P.XF) { const gp = grindPoseAt(x); pos = gp.pos; yaw = byaw = gp.yaw; pitch = gp.pitch; roll = gp.roll; crouch = .4; ph = 1; }
+  else if (x < P.XL) { const u = (x - P.XF) / (P.XL - P.XF), e = smooth(u), gp = grindPoseAt(P.XF), oy = outYaw(gp), fl = ['kick','heel','shuv'].includes(s.fout);
+    pos = V(x, lerp(gp.pos.y, DECK_H, e) + (fl ? .32 : .22) * Math.sin(Math.PI * u), lerp(gp.pos.z, P.railZ, e));
+    yaw = lerp(gp.yaw, oy, e); byaw = yaw + shuvY * ramp(u, .05, .85); pitch = gp.pitch * (1 - e);
+    roll = (P.mullen && s.g !== 'primo' ? lerp(gp.roll, gp.roll * 2, e) : gp.roll * (1 - e)) + flipR(s.fout) * ramp(u, .05, .85);
+    crouch = .45; lift = .1 * Math.sin(Math.PI * u); ph = 1 + e; if (fl || P.mullen) w = Math.sin(Math.PI * u); }
+  else { pos = V(x, DECK_H, P.railZ); yaw = outYaw(grindPoseAt(P.XF)); byaw = yaw + shuvY; crouch = clamp(1 - Math.abs(x - (P.XL + .3)) / .6) * .85; ph = 2; }
+  return {bpos: pos, bq: qOf(byaw, pitch, roll).multiply(P.qBase), yaw: P.base + yaw, crouch, lift, ph, w, air:false};
+}
+const poseAt = t => P.s.kind === 'air' ? airPose(t) : grindPose(t);
+
+const onBoard = (p, lx, lz) => V(lx, TOP + .002, lz).applyQuaternion(p.bq).add(p.bpos);
+function placeRider(p){
+  const y = p.yaw, f = V(Math.cos(y), 0, -Math.sin(y)), toe = V(Math.sin(y), 0, Math.cos(y));
+  const k = P.k;
+  let fF, fB, topY;
+  if (p.air) {
+    // attached spot on the board (before: set-up stance, after: over the bolts), and the free-flying spot in the skater frame
+    const preF = k === 1 ? .27 : .05, preB = k === -1 ? -.27 : -.05;
+    topY = p.bpos.y + TOP;
+    const fr = (lx, ly, lz) => V(p.bpos.x, topY + ly, p.bpos.z).addScaledVector(f, lx).addScaledVector(toe, lz);
+    const tP = track(P.Pp, p.u), tF = track(P.Fl, p.u);
+    const airP = fr(tP.x, tP.y, tP.z), airFl = fr(tF.x, tF.y, tF.z);
+    const z0 = P.Fl[0][3];
+    let attF, attB;
+    if (!p.after) { attF = onBoard(p, preF, k === 1 ? 0 : z0); attB = onBoard(p, preB, k === -1 ? 0 : z0); }
+    else { attF = fr(.2, 0, 0); attB = fr(-.2, 0, 0); }
+    const airF = k === 1 ? airP : airFl, airB = k === 1 ? airFl : airP;
+    fF = attF.lerp(airF, p.w); fB = attB.lerp(airB, p.w);
+    const yawQ = Q(AY, y);
+    const sq = (wt) => (p.after ? yawQ.clone() : p.bq.clone()).slerp(yawQ, wt);
+    shoeF.quaternion.copy(sq(p.w)); shoeB.quaternion.copy(sq(p.w));
+    topY += p.lift * .5;
+  } else {
+    // grinds: feet ride the board from the set-up stance to the grind spots; they leave it while the board flips
+    const gF = P.grindFeet, T2 = TOP + .002;
+    const preF = [k === 1 ? .27 : .05, T2, 0], preB = [k === -1 ? -.27 : -.05, T2, 0];
+    const e = clamp(p.ph), e2 = clamp(p.ph - 1);
+    const L3 = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
+    const lf = L3(L3(preF, gF.front, e), [.2, T2, 0], e2), lb = L3(L3(preB, gF.back, e), [-.2, T2, 0], e2);
+    const up = V(0, 1, 0).applyQuaternion(p.bq);
+    fF = V(...lf).applyQuaternion(p.bq).add(p.bpos); fB = V(...lb).applyQuaternion(p.bq).add(p.bpos);
+    if (!gF.upright) { fF.addScaledVector(up, p.lift); fB.addScaledVector(up, p.lift); }
+    if (p.w > 0) { const fy = p.bpos.y + TOP + .26 * p.w;
+      fF.lerp(V(p.bpos.x, fy, p.bpos.z).addScaledVector(f, .22), p.w); fB.lerp(V(p.bpos.x, fy, p.bpos.z).addScaledVector(f, -.22), p.w); }
+    const yawQ = Q(AY, y), uw = gF.upright ? Math.min(clamp(p.ph * 1.6), clamp((2 - p.ph) * 1.6)) : 0;
+    const sw = Math.max(p.w, uw);
+    shoeF.quaternion.copy(p.bq.clone().slerp(yawQ, sw)); shoeB.quaternion.copy(p.bq.clone().slerp(yawQ, sw));
+    topY = (uw > .5 ? Math.max(fF.y, fB.y) : Math.min(fF.y, fB.y)) - p.lift * (1 - p.w);
+  }
+  shoeF.position.copy(fF); shoeB.position.copy(fB);
+  const cx = p.air ? p.bpos.x : (fF.x + fB.x) / 2, cz = p.air ? p.bpos.z : (fF.z + fB.z) / 2;
+  const hipC = V(cx, topY + .9 - .36 * p.crouch, cz).addScaledVector(toe, -0.06 * p.crouch);
+  const ank = s => ANKLE.clone().applyQuaternion(s.quaternion).add(s.position);
+  const leg = (hip, a, th, sh, hj, kn, cf) => { const d = hip.distanceTo(a), L = .44, kk = Math.sqrt(Math.max(0, L * L - d * d / 4));
+    const knee = hip.clone().add(a).multiplyScalar(.5).addScaledVector(toe, kk); seg(th, hip, knee); seg(sh, knee, a); hj.position.copy(hip); kn.position.copy(knee);
+    cf.position.copy(a).add(V(0, .02, 0)); cf.quaternion.copy(sh.quaternion); };
+  leg(hipC.clone().addScaledVector(f, .1), ank(shoeF), R.thighF, R.shinF, R.hipF, R.kneeF, R.cuffF);
+  leg(hipC.clone().addScaledVector(f, -.1), ank(shoeB), R.thighB, R.shinB, R.hipB, R.kneeB, R.cuffB);
+  R.pelvis.position.copy(hipC).add(V(0, .03, 0)); R.pelvis.rotation.set(0, y, 0); R.pelvis.scale.set(1.15, .7, .78); R.belt.position.copy(hipC).add(V(0, .05, 0)); R.belt.quaternion.copy(new THREE.Quaternion().setFromAxisAngle(UP, y)); R.belt.scale.set(1.08, 1, .76);
+  const chest = hipC.clone().add(V(0, .5, 0)).addScaledVector(toe, .12 * p.crouch);
+  orient(R.torso, hipC.clone().add(V(0, .03, 0)), chest.clone().add(V(0, .06, 0)), f); R.torso.scale.x = 1.12; R.torso.scale.z = .72;
+  const nk = chest.clone().add(V(0, .1, 0)).addScaledVector(toe, .02); seg(R.neck, chest, nk);
+  const head = nk.clone().add(V(0, .12, 0)).addScaledVector(toe, .02); R.head.position.copy(head); R.head.scale.set(1, 1.06, 1);
+  const hq = new THREE.Quaternion().setFromAxisAngle(UP, y);
+  [R.hat, R.cuff, R.hair, R.nape, R.earF, R.earB].forEach(m => m.quaternion.copy(hq));
+  R.hat.position.copy(head).add(V(0, .03, 0)); R.cuff.position.copy(head).add(V(0, .045, 0)); R.pom.position.copy(head).add(V(0, .19, 0)); R.hair.position.copy(head).addScaledVector(toe, -.035).add(V(0, -.012, 0)); R.hair.scale.set(1.04, 1.03, 1);
+  R.nape.position.copy(head).addScaledVector(toe, -.075).add(V(0, -.085, 0)); R.nape.scale.set(1.5, 1.1, .75);
+  R.earF.position.copy(head).addScaledVector(f, .136).addScaledVector(toe, -.005).add(V(0, -.012, 0)); R.earF.scale.set(.55, 1, .8);
+  R.earB.position.copy(head).addScaledVector(f, -.136).addScaledVector(toe, -.005).add(V(0, -.012, 0)); R.earB.scale.set(.55, 1, .8);
+  R.eyeF.position.copy(head).addScaledVector(toe, .128).add(V(0, .015, 0)).addScaledVector(f, .045).add(V(0, .0, 0)); R.eyeB.position.copy(head).addScaledVector(toe, .128).add(V(0, .015, 0)).addScaledVector(f, -.045);
+  R.eyeF.quaternion.copy(hq); R.eyeB.quaternion.copy(hq);
+  R.nose.position.copy(head).addScaledVector(toe, .135).add(V(0, -.035, 0));
+  const swing = p.air ? Math.sin(Math.PI * (p.u || 0)) : .3;
+  [[1, R.uaF, R.laF, R.shF, R.elF, R.handF], [-1, R.uaB, R.laB, R.shB, R.elB, R.handB]].forEach(([sn, ua, la, sj, ej, hd]) => {
+    const so = chest.clone().addScaledVector(f, .21 * sn).add(V(0, -.05, 0));
+    const el = so.clone().addScaledVector(f, (.16 + .07 * swing) * sn).add(V(0, -.21 + .1 * swing, 0)).addScaledVector(toe, .06);
+    const hn = el.clone().addScaledVector(f, (.14 + .06 * swing) * sn).add(V(0, -.12 + .1 * swing, 0)).addScaledVector(toe, .08);
+    seg(ua, so, el); seg(la, el, hn); sj.position.copy(so); ej.position.copy(el); hd.position.copy(hn); });
+}
+
+/* ---------- obstacles ---------- */
+const concrete = F(0xcfc7b6);
+function box(w, h, d, x, y, z, m){ const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); b.castShadow = b.receiveShadow = true; spot.add(b); return b; }
+function rebuildScene(){
+  setupMotion();
+  root.scale.z = ((natural === 'goofy') !== (spec.stance === 'switch')) ? -1 : 1;
+  while (spot.children.length) spot.remove(spot.children[0]);
+  const s = spec;
+  const arrow = new THREE.Mesh(new THREE.ConeGeometry(0.25, 0.6, 3), F(0xf4f1ea)); arrow.rotation.set(-Math.PI / 2, 0, -Math.PI / 2); arrow.scale.set(1, 1, 0.02);
+  arrow.position.set(-4.2, (s.kind === 'air' ? P.groundY(-4.2) : 0) + 0.006, 0); spot.add(arrow);
+  if (s.kind === 'air') {
+    if (s.spot === 'flat') { box(0.06, 0.004, 1.6, 0.25, 0.002, 0, F(0x8f8a80)); [-0.8, 0.8].forEach(z => { const c = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.3, 6), F(0xff6a3d)); c.position.set(0.25, 0.15, z); c.castShadow = true; spot.add(c); }); }
+    if (s.spot === 'gap') { box(20, 0.3, 3, -10.6, 0.15, 0, concrete); box(20, 0.3, 3, 10.9, 0.15, 0, concrete); }
+    if (s.spot === 'stairs') { box(20, 0.72, 3, -10.45, 0.36, 0, concrete); for (let i = 0; i < 4; i++) box(0.36, 0.72 - (i + 1) * 0.18 + 0.001, 3, -0.27 + i * 0.36, (0.72 - (i + 1) * 0.18) / 2, 0, concrete); }
+  } else {
+    const len = P.XF - P.XO + 1.6, cx = (P.XO + P.XF) / 2 + 0.1;
+    if (s.obstacle === 'rail') {
+      const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, len, 8), steel); rail.rotation.z = Math.PI / 2; rail.position.set(cx, P.yR - 0.025, P.railZ); rail.castShadow = true; spot.add(rail);
+      [cx - len / 2 + .2, cx + len / 2 - .2].forEach(x => { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, P.yR, 6), steel); p.position.set(x, P.yR / 2, P.railZ); spot.add(p); });
+    } else {
+      box(len, P.yR, 0.5, cx, P.yR / 2, P.railZ + P.r * 0.25, concrete);
+      const edge = new THREE.Mesh(new THREE.BoxGeometry(len, 0.014, 0.014), steel); edge.position.set(cx, P.yR, P.railZ); spot.add(edge);
+    }
+  }
+  ghosts.forEach((g, i) => { const tv = P.strobeT[i]; g.visible = strobe && tv !== undefined; if (g.visible) { const p = poseAt(tv); g.position.copy(p.bpos); g.quaternion.copy(p.bq); } });
+}
+
+/* ---------- camera ---------- */
+const CAMS = {side:V(1.4, 1.2, 4.4), follow:V(-4, 1.5, 0.5), front:V(3.8, 1.2, 1.1), feet:V(0.9, 0.45, 1.6)};
+const CAMY = {side:.8, follow:.8, front:.8, feet:.25};
+let camMode = 'side', camOffset = CAMS.side.clone();
+const focus = V(0, 0.8, 0);
+let narrow = false;
+function setCam(m){ camMode = m; camOffset = CAMS[m].clone().multiplyScalar(narrow ? .82 : 1); camera.position.copy(focus).add(camOffset); controls.target.copy(focus);
+  document.querySelectorAll('#camSeg [data-c]').forEach(b => b.setAttribute('aria-pressed', b.dataset.c === m)); }
+function resize(){ const w = stage.clientWidth, h = stage.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = w / h < 1.2 ? 44 : 40; camera.updateProjectionMatrix(); narrow = w / h < 1.2; setCam(camMode); }
+new ResizeObserver(resize).observe(stage);
+
+let last = performance.now();
+const T_LOOP = 4.2;
+function frame(now){
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (playing) { t += dt * speed / T_LOOP; if (t > 1.12) t = 0; }
+  const tc = clamp(t), p = poseAt(tc);
+  board.position.copy(p.bpos); board.quaternion.copy(p.bq);
+  placeRider(p);
+  let ph = P.phases[0][1]; for (const [a, l] of P.phases) if (tc >= a) ph = l; $('#phase').textContent = ph;
+  if (playing) $('#scrub').value = Math.round(tc * 1000);
+  root.updateMatrixWorld();
+  const wp = root.localToWorld(V(p.bpos.x, p.bpos.y + CAMY[camMode], p.bpos.z));
+  camOffset.copy(camera.position).sub(controls.target);
+  focus.lerp(wp, 0.25); controls.target.copy(focus); camera.position.copy(focus).add(camOffset);
+  sun.position.set(focus.x + 3, 9, focus.z + 5); sun.target.position.copy(focus);
+  controls.update();
+  renderer.render(scene, camera);
+  requestAnimationFrame(frame);
+}
+
+/* ---------- controls ---------- */
+const setPlay = v => { playing = v; $('#play').innerHTML = v ? '&#10074;&#10074;' : '&#9654;'; $('#play').setAttribute('aria-label', v ? 'Pause' : 'Play'); };
+$('#play').onclick = () => setPlay(!playing);
+$('#scrub').addEventListener('input', e => { setPlay(false); t = e.target.value / 1000; });
+$('#speedSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; speed = +b.dataset.v; store.set('wtwt-speed', String(speed)); markSpeed(); });
+const markSpeed = () => document.querySelectorAll('#speedSeg button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.v === speed));
+$('#camSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
+  if (b.id === 'strobe') { strobe = !strobe; b.setAttribute('aria-pressed', strobe); rebuildScene(); } else setCam(b.dataset.c); });
+$('#bigBtn').onclick = () => { const on = document.body.classList.toggle('big'); $('#bigBtn').setAttribute('aria-pressed', on); $('#bigBtn').innerHTML = on ? '&#x2921;' : '&#x2922;'; };
+$('#stanceSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; natural = b.dataset.s; store.set('wtwt-stance', natural); markStance(); apply(true); });
+const markStance = () => document.querySelectorAll('#stanceSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.s === natural));
+document.addEventListener('keydown', e => { if (e.target.tagName === 'INPUT') return; if (e.code === 'Space') { e.preventDefault(); setPlay(!playing); }
+  if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { setPlay(false); t = clamp(clamp(t) + (e.key === 'ArrowRight' ? .01 : -.01)); $('#scrub').value = Math.round(t * 1000); } });
+
+markStance(); markSpeed(); setCam('side'); resize(); apply();
+requestAnimationFrame(frame);
+}
+</script>
+<script>if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));</script>
+</body>
+</html>
